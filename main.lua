@@ -5,6 +5,7 @@ local tool_name = "External Editor Manager"
 local dialog = nil
 local device_list = {}
 local current_vb = nil
+local last_update_time = nil
 
 -- Function to collect all audio devices with external editor available
 local function collect_external_editor_devices()
