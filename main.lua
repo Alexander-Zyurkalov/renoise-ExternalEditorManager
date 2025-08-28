@@ -59,18 +59,18 @@ local function create_device_list_view()
     end
 
     if #list_items == 0 then
-        table.insert(list_items, "No devices with external editors found")
+        return "No devices with external editors found"
     end
 
-    return list_items
+    return table.concat(list_items, "\n")
 end
 
 -- Function to update the device list view
 function update_device_list_view()
     if dialog and dialog.visible then
         collect_external_editor_devices()
-        local list_items = create_device_list_view()
-        vb.views.device_list.items = list_items
+        local list_text = create_device_list_view()
+        vb.views.device_list.text = list_text
         vb.views.info_text.text = string.format("Found %d device(s) with external editors", #device_list)
     end
 end
@@ -130,7 +130,7 @@ local function show_external_editor_manager()
             id = "device_list",
             width = 500,
             height = 200,
-            items = create_device_list_view(),
+            text = create_device_list_view(),
             edit_mode = false
         },
 
