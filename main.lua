@@ -1,0 +1,200 @@
+-- External Editor Manager Plugin for Renoise
+-- Shows audio devices with external editors available
+
+local tool_name = "External Editor Manager"
+local dialog = nil
+local device_list = {}
+local vb = renoise.ViewBuilder()
+
+-- Function to collect all audio devices with external editor available
+local function collect_external_editor_devices()
+    device_list = {}
+
+    local song = renoise.song()
+
+    -- Iterate through all tracks
+    for track_index = 1, #song.tracks do
+        local track = song.tracks[track_index]
+
+        -- Iterate through all devices in the track
+        for device_index = 1, #track.devices do
+            local device = track.devices[device_index]
+
+            -- Check if device has external editor available
+            if device.external_editor_available then
+                table.insert(device_list, {
+                    device = device,
+                    track_index = track_index,
+                    device_index = device_index,
+                    track_name = track.name,
+                    device_name = device.display_name
+                })
+            end
+        end
+    end
+end
+
+-- Function to toggle external editor for a device
+local function toggle_external_editor(device_info)
+    local device = device_info.device
+    if device.external_editor_available then
+        device.external_editor_visible = not device.external_editor_visible
+        update_device_list_view()
+    end
+end
+
+-- Function to create the device list view
+local function create_device_list_view()
+    local list_items = {}
+
+    for i, device_info in ipairs(device_list) do
+        local status = device_info.device.external_editor_visible and "[OPEN]" or "[CLOSED]"
+        local item_text = string.format("%d. %s - %s %s",
+                i,
+                device_info.track_name,
+                device_info.device_name,
+                status
+        )
+        table.insert(list_items, item_text)
+    end
+
+    if #list_items == 0 then
+        table.insert(list_items, "No devices with external editors found")
+    end
+
+    return list_items
+end
+
+-- Function to update the device list view
+function update_device_list_view()
+    if dialog and dialog.visible then
+        collect_external_editor_devices()
+        local list_items = create_device_list_view()
+        vb.views.device_list.items = list_items
+        vb.views.info_text.text = string.format("Found %d device(s) with external editors", #device_list)
+    end
+end
+
+-- Function to handle key presses
+local function handle_key_press(dialog, key)
+    local key_number = tonumber(key.name)
+
+    if key_number and key_number >= 1 and key_number <= #device_list then
+        toggle_external_editor(device_list[key_number])
+        return true -- Key handled
+    elseif key.name == "esc" then
+        dialog:close()
+        return true -- Key handled
+    elseif key.name == "f5" then
+        update_device_list_view()
+        return true -- Key handled
+    end
+
+    return false -- Key not handled
+end
+
+-- Function to create and show the dialog
+local function show_external_editor_manager()
+    if dialog and dialog.visible then
+        dialog:show()
+        return
+    end
+
+    -- Collect devices first
+    collect_external_editor_devices()
+
+    -- Create the GUI
+    local content_view = vb:column {
+        margin = 10,
+        spacing = 5,
+
+        vb:text {
+            text = "External Editor Manager",
+            font = "big",
+            style = "strong"
+        },
+
+        vb:text {
+            id = "info_text",
+            text = string.format("Found %d device(s) with external editors", #device_list)
+        },
+
+        vb:space { height = 10 },
+
+        vb:text {
+            text = "Press number keys (1-9) to toggle external editors:",
+            style = "strong"
+        },
+
+        vb:multiline_textfield {
+            id = "device_list",
+            width = 500,
+            height = 200,
+            items = create_device_list_view(),
+            edit_mode = false
+        },
+
+        vb:space { height = 10 },
+
+        vb:horizontal_aligner {
+            mode = "distribute",
+
+            vb:button {
+                text = "Refresh (F5)",
+                width = 100,
+                notifier = function()
+                    update_device_list_view()
+                end
+            },
+
+            vb:button {
+                text = "Close (ESC)",
+                width = 100,
+                notifier = function()
+                    dialog:close()
+                end
+            }
+        },
+
+        vb:space { height = 5 },
+
+        vb:text {
+            text = "Tip: [OPEN] = Editor visible, [CLOSED] = Editor hidden",
+            style = "italic"
+        }
+    }
+
+    -- Create and show dialog
+    dialog = renoise.app():show_custom_dialog(tool_name, content_view, handle_key_press)
+end
+
+-- Register menu entry
+renoise.tool():add_menu_entry {
+    name = "Main Menu:Tools:" .. tool_name,
+    invoke = show_external_editor_manager
+}
+
+-- Register keybinding
+renoise.tool():add_keybinding {
+    name = "Global:Tools:" .. tool_name,
+    invoke = show_external_editor_manager
+}
+
+-- Update device list when song changes
+renoise.tool().app_new_document_observable:add_notifier(function()
+    update_device_list_view()
+end)
+
+-- Update when devices are added/removed
+renoise.tool().app_idle_observable:add_notifier(function()
+    if dialog and dialog.visible then
+        -- Check periodically for changes (throttled)
+        local current_time = os.clock()
+        if not last_update_time or (current_time - last_update_time) > 1.0 then
+            update_device_list_view()
+            last_update_time = current_time
+        end
+    end
+end)
+
+print("External Editor Manager plugin loaded successfully!")

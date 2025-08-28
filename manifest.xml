@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RenoiseScriptingTool doc_version="0">
+    <Id>com.zyurkalov.ExternalEditorManager</Id>
+    <Name>External Editor Manager</Name>
+    <Version>1.0.0</Version>
+    <Author>Zyurkalov</Author>
+    <Description>A tool to manage external plugin editors from a centralised window. Shows all audio devices with external editors available and allows quick toggling using number keys (1-9). Perfect for managing multiple plugin GUIs efficiently.</Description>
+    <ApiVersion>6.1</ApiVersion>
+    <Category>Tool Development</Category>
+    <Homepage>http://scripting.renoise.com</Homepage>
+    <Icon>icon.png</Icon>
+    <Platform>Windows, Mac, Linux</Platform>
+</RenoiseScriptingTool>
