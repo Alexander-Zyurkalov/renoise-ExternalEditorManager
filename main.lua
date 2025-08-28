@@ -4,7 +4,7 @@
 local tool_name = "External Editor Manager"
 local dialog = nil
 local device_list = {}
-local vb = renoise.ViewBuilder()
+local current_vb = nil
 
 -- Function to collect all audio devices with external editor available
 local function collect_external_editor_devices()
@@ -67,11 +67,11 @@ end
 
 -- Function to update the device list view
 function update_device_list_view()
-    if dialog and dialog.visible then
+    if dialog and dialog.visible and current_vb then
         collect_external_editor_devices()
         local list_text = create_device_list_view()
-        vb.views.device_list.text = list_text
-        vb.views.info_text.text = string.format("Found %d device(s) with external editors", #device_list)
+        current_vb.views.device_list.text = list_text
+        current_vb.views.info_text.text = string.format("Found %d device(s) with external editors", #device_list)
     end
 end
 
@@ -100,11 +100,15 @@ local function show_external_editor_manager()
         return
     end
 
+    -- Create a new ViewBuilder instance each time
+    current_vb = renoise.ViewBuilder()
+    local vb  = current_vb
+
     -- Collect devices first
     collect_external_editor_devices()
 
     -- Create the GUI
-    local content_view = vb:column {
+    local content_view = current_vb:column {
         margin = 10,
         spacing = 5,
 
