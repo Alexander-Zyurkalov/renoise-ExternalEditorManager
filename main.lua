@@ -1,5 +1,5 @@
 -- External Editor Manager Plugin for Renoise
--- Shows audio devices with external editors available
+-- Shows only open external editors and allows focusing them
 
 local tool_name = "External Editor Manager"
 local dialog = nil
@@ -7,8 +7,8 @@ local device_list = {}
 local current_vb = nil
 local last_update_time = nil
 
--- Function to collect all audio devices with external editor available
-local function collect_external_editor_devices()
+-- Function to collect all audio devices with open external editors
+local function collect_open_external_editor_devices()
     device_list = {}
 
     local song = renoise.song()
@@ -21,8 +21,8 @@ local function collect_external_editor_devices()
         for device_index = 1, #track.devices do
             local device = track.devices[device_index]
 
-            -- Check if device has external editor available
-            if device.external_editor_available then
+            -- Check if device has external editor available AND visible
+            if device.external_editor_available and device.external_editor_visible then
                 table.insert(device_list, {
                     device = device,
                     track_index = track_index,
@@ -35,12 +35,18 @@ local function collect_external_editor_devices()
     end
 end
 
--- Function to toggle external editor for a device
-local function toggle_external_editor(device_info)
+-- Function to focus external editor for a device and close dialog
+local function focus_external_editor(device_info)
     local device = device_info.device
-    if device.external_editor_available then
-        device.external_editor_visible = not device.external_editor_visible
-        update_device_list_view()
+    if device.external_editor_available and device.external_editor_visible then
+        -- Focus the external editor window
+        device.external_editor_visible = false
+        device.external_editor_visible = true
+
+        -- Close the dialog after focusing
+        if dialog and dialog.visible then
+            dialog:close()
+        end
     end
 end
 
@@ -49,18 +55,16 @@ local function create_device_list_view()
     local list_items = {}
 
     for i, device_info in ipairs(device_list) do
-        local status = device_info.device.external_editor_visible and "[OPEN]" or "[CLOSED]"
-        local item_text = string.format("%d. %s - %s %s",
+        local item_text = string.format("%d. %s - %s [OPEN]",
                 i,
                 device_info.track_name,
-                device_info.device_name,
-                status
+                device_info.device_name
         )
         table.insert(list_items, item_text)
     end
 
     if #list_items == 0 then
-        return "No devices with external editors found"
+        return "No open external editors found"
     end
 
     return table.concat(list_items, "\n")
@@ -69,10 +73,10 @@ end
 -- Function to update the device list view
 function update_device_list_view()
     if dialog and dialog.visible and current_vb then
-        collect_external_editor_devices()
+        collect_open_external_editor_devices()
         local list_text = create_device_list_view()
         current_vb.views.device_list.text = list_text
-        current_vb.views.info_text.text = string.format("Found %d device(s) with external editors", #device_list)
+        current_vb.views.info_text.text = string.format("Found %d open external editor(s)", #device_list)
     end
 end
 
@@ -81,7 +85,7 @@ local function handle_key_press(dialog, key)
     local key_number = tonumber(key.name)
 
     if key_number and key_number >= 1 and key_number <= #device_list then
-        toggle_external_editor(device_list[key_number])
+        focus_external_editor(device_list[key_number])
         return true -- Key handled
     elseif key.name == "esc" then
         dialog:close()
@@ -105,8 +109,8 @@ local function show_external_editor_manager()
     current_vb = renoise.ViewBuilder()
     local vb  = current_vb
 
-    -- Collect devices first
-    collect_external_editor_devices()
+    -- Collect open devices first
+    collect_open_external_editor_devices()
 
     -- Create the GUI
     local content_view = current_vb:column {
@@ -121,13 +125,13 @@ local function show_external_editor_manager()
 
         vb:text {
             id = "info_text",
-            text = string.format("Found %d device(s) with external editors", #device_list)
+            text = string.format("Found %d open external editor(s)", #device_list)
         },
 
         vb:space { height = 10 },
 
         vb:text {
-            text = "Press number keys (1-9) to toggle external editors:",
+            text = "Press number keys (1-9) to focus external editors:",
             style = "strong"
         },
 
@@ -164,7 +168,7 @@ local function show_external_editor_manager()
         vb:space { height = 5 },
 
         vb:text {
-            text = "Tip: [OPEN] = Editor visible, [CLOSED] = Editor hidden"
+            text = "Tip: Select an editor to focus it and close this dialog"
         }
     }
 
