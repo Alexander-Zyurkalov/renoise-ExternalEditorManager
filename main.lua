@@ -131,7 +131,7 @@ local function show_external_editor_manager()
             width = 500,
             height = 200,
             text = create_device_list_view(),
-            edit_mode = false
+            active = false
         },
 
         vb:space { height = 10 },
@@ -159,8 +159,7 @@ local function show_external_editor_manager()
         vb:space { height = 5 },
 
         vb:text {
-            text = "Tip: [OPEN] = Editor visible, [CLOSED] = Editor hidden",
-            style = "italic"
+            text = "Tip: [OPEN] = Editor visible, [CLOSED] = Editor hidden"
         }
     }
 
